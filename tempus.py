@@ -57,6 +57,13 @@ sc = max([k for k in range(13) if lj0 >= IB[k]] or [12])                        
 STP = 360 / 13
 gm = (280.46061837 + 360.98564736629 * dj + LON) % 360
 eps = math.radians(23.4393)
+# sol accuratus (ex longitudine ecliptica): angulus horarius, declinatio, altitudo, azimuthus
+eps = math.radians(23.4393 - 0.0130042 * dj / 36525)
+_l = math.radians(lam); _ra = math.atan2(math.sin(_l) * math.cos(eps), math.cos(_l)); dec = math.asin(math.sin(_l) * math.sin(eps))
+Hh = (math.radians(gm) - _ra + math.pi) % (2 * math.pi) - math.pi
+last = (12 + math.degrees(Hh) / 15) % 24
+alt = math.asin(math.sin(phi) * math.sin(dec) + math.cos(phi) * math.cos(dec) * math.cos(Hh))
+az = math.atan2(math.sin(Hh), math.cos(Hh) * math.sin(phi) - math.tan(dec) * math.cos(phi)) + math.pi
 ZC = [41.3, 72, 104.2, 128, 156, 195.8, 229.4, 244.4, 257.2, 283.2, 313.6, 339.5, 10.3]
 ZL = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpius", "Ophiuchus", "Sagittarius", "Capricornus", "Aquarius", "Pisces"]
 def calt(lj):
@@ -112,7 +119,7 @@ if not night:
     ux, uy = -math.sin(az), math.cos(az)
     z = Ls * math.tan(abs(phi)); d = z / math.tan(max(alt, math.radians(2)))
     Px, Py = d * ux, Ls + d * uy
-    assert abs(math.atan2(Px, Py) - alpha(Hh)) < 1e-6 or abs(abs(math.atan2(Px, Py) - alpha(Hh)) - 2 * math.pi) < 1e-6, (math.atan2(Px, Py), alpha(Hh))
+    if alt > math.radians(2): assert abs(math.atan2(Px, Py) - alpha(Hh)) < 1e-6 or abs(abs(math.atan2(Px, Py) - alpha(Hh)) - 2 * math.pi) < 1e-6, (math.atan2(Px, Py), alpha(Hh))
     ln_ = math.hypot(Px, Py); ex, ey = Px / ln_, Py / ln_; L_ = ray_len(ex, ey); l2_ = min(ln_, L_ - 4)
     x2, y2 = Cx + ex * l2_, Cy + ey * l2_; nx, ny = -ey, ex
     sh = f'<polygon points="{Cx+nx*2:.1f},{Cy+ny*2:.1f} {x2+nx*5:.1f},{y2+ny*5:.1f} {x2-nx*5:.1f},{y2-ny*5:.1f} {Cx-nx*2:.1f},{Cy-ny*2:.1f}" fill="#000" fill-opacity=".5"/>'
