@@ -2,7 +2,7 @@ import json, math, os, re, sys, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glyphs import Face
 U = os.environ.get("GITHUB_REPOSITORY_OWNER", "NMO-SOC")
-MODE = os.environ.get("MODE", "all"); PFX = {"all": "", "github": "gh-", "gitlab": "gl-"}[MODE]
+MODE = os.environ.get("MODE", "all"); SRC = {"all": "GitHub + GitLab", "github": "GitHub", "gitlab": "GitLab"}[MODE]; PFX = {"all": "", "github": "gh-", "gitlab": "gl-"}[MODE]
 if MODE == "gitlab" and not os.environ.get("GITLAB_TOKEN"): raise SystemExit(0)
 H = {"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", ""), "Accept": "application/vnd.github+json"}
 def fetch(rq, tries=4):
@@ -43,12 +43,12 @@ h = y + 5
 open("numeri.svg", "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}">{G}{ST}<rect width="{W}" height="{h}" rx="14" fill="url(#g)" stroke="#B02A66" stroke-width="2"/><text x="30" y="52" class="t">Numeri {U}</text>{body}</svg>')
 
 # linguae + bullae data
-langs = {}; rb = []
+langs = {}; rb = []; gh_b = gh_kb = 0
 for r in repos:
     if r["fork"] or MODE == "gitlab": continue
     d = api(f"/repos/{U}/{r['name']}/languages")
     for k, v in d.items(): langs[k] = langs.get(k, 0) + v
-    if sum(d.values()): rb.append((r["name"], sum(d.values())))
+    if sum(d.values()): rb.append((r["name"], sum(d.values()))); gh_b += sum(d.values()); gh_kb += r.get("size", 0)
 # ---- GitLab (privatum): tantum summae et nomina arcana; nulla nomina vera publicantur
 GL = os.environ.get("GITLAB_TOKEN"); gl_ok = False; gl_names = {}
 FUNKY = ["Opus Arcanum", "Umbra Silens", "Aenigma", "Nox Perpetua", "Lux Occulta", "Fulmen Ferreum", "Vortex", "Cinis Aureus",
@@ -67,8 +67,9 @@ if GL and MODE != "github":
                   commits=sum((p.get("statistics") or {}).get("commit_count", 0) for p in prj),
                   mr=int(glapi("/merge_requests?scope=created_by_me&per_page=1")[1] or 0),
                   issues=int(glapi("/issues?scope=created_by_me&per_page=1")[1] or 0))
+        KF = gh_b / (gh_kb * 1024) if gh_kb else 1   # GitLab tantum magnitudinem totam dat; eadem ratio ac GitHub
         for i, p in enumerate(sorted(prj, key=lambda p: p["id"])):
-            by = (p.get("statistics") or {}).get("repository_size", 0)
+            by = (p.get("statistics") or {}).get("repository_size", 0) * KF   # magnitudo repositorii -> bytes codicis (ratio ex GitHub)
             for k, v in glapi(f"/projects/{p['id']}/languages")[0].items(): langs[k] = langs.get(k, 0) + by * v / 100
             nm = FUNKY[i % len(FUNKY)] + (" " + rom(i // len(FUNKY) + 1) if i >= len(FUNKY) else ""); gl_names[p["id"]] = nm
             if by: rb.append((nm, by))
@@ -86,7 +87,7 @@ for i, (k, v) in enumerate(top):
     b += f'<text x="30" y="{y}" class="l">{k}</text><rect x="180" y="{y-18}" width="0" height="22" rx="11" fill="{C[i]}"><animate attributeName="width" from="0" to="{max(w,6):.0f}" dur="1s" begin="{i*.15}s" fill="freeze"/></rect><text x="{190+w:.0f}" y="{y}" class="n" font-size="20">{pc(v)}</text>'
     y += 46
 h = y + 5
-open(PFX + "linguae.svg", "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}">{G}{ST}<rect width="{W}" height="{h}" rx="14" fill="url(#g)" stroke="#B02A66" stroke-width="2"/><text x="30" y="52" class="t">Linguae Frequentissimae</text>{b}</svg>')
+open(PFX + "linguae.svg", "w", encoding="utf-8").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}">{G}{ST}<rect width="{W}" height="{h}" rx="14" fill="url(#g)" stroke="#B02A66" stroke-width="2"/><text x="30" y="52" class="t">Linguae · {SRC}</text>{b}</svg>')
 
 # bullae: circles ~ size of each project
 EXCL = ("NMO-SOC", "nmo-soc.github.io")
@@ -159,7 +160,7 @@ open(PFX + "urbs.svg", "w", encoding="utf-8").write(o + "</svg>")
 # ---- columnae: acervi quadratorum per linguam
 bars = top[:5]; n_ = [max(1, round(18 * math.sqrt(v / tot))) for _, v in bars]
 Lq, u = 60, 13
-o = f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640">{G}<style>.u{{font:800 20px "Segoe UI",sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#12060d;stroke-width:4px}}.w{{font:700 17px "Segoe UI",sans-serif;fill:#e5e7eb;text-anchor:middle}}</style><rect width="900" height="640" rx="14" fill="url(#g)" stroke="#B02A66" stroke-width="2"/><text x="30" y="50" style="font:700 28px \'Segoe UI\',sans-serif;fill:#E59AB8">Columnae · linguae acervatae</text>'
+o = f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640">{G}<style>.u{{font:800 20px "Segoe UI",sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#12060d;stroke-width:4px}}.w{{font:700 17px "Segoe UI",sans-serif;fill:#e5e7eb;text-anchor:middle}}</style><rect width="900" height="640" rx="14" fill="url(#g)" stroke="#B02A66" stroke-width="2"/><text x="30" y="50" style="font:700 28px \'Segoe UI\',sans-serif;fill:#E59AB8">Columnae · linguae · {SRC}</text>'
 for i, ((k, v), n) in enumerate(zip(bars, n_)):
     X = 170 + i * 120 * .866; Y = 330 + i * 60
     col = C[i % len(C)]
