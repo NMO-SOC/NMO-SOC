@@ -5,15 +5,18 @@ U = os.environ.get("GITHUB_REPOSITORY_OWNER", "NMO-SOC")
 MODE = os.environ.get("MODE", "all"); SRC = {"all": "GitHub + GitLab", "github": "GitHub", "gitlab": "GitLab"}[MODE]; PFX = {"all": "", "github": "gh-", "gitlab": "gl-"}[MODE]
 if MODE == "gitlab" and not os.environ.get("GITLAB_TOKEN"): raise SystemExit(0)
 H = {"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", ""), "Accept": "application/vnd.github+json"}
-def fetch(rq, tries=4):
-    """urlopen cum iteratione in errore transitorio (rete, 429, 5xx)."""
+def fetch(rq, tries=7):
+    """urlopen cum iteratione in errore transitorio (rete, 429, 5xx); Retry-After observatur."""
     for k in range(tries):
+        wait = 5 * 2 ** k
         try: return urllib.request.urlopen(rq, timeout=60)
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
+            ra = e.headers.get("Retry-After") or e.headers.get("RateLimit-Reset")
+            if ra and ra.isdigit(): wait = min(int(ra) if int(ra) < 10**6 else max(0, int(ra) - int(time.time())), 300) + 1
         except (urllib.error.URLError, ConnectionError, TimeoutError):
             if k == tries - 1: raise
-        time.sleep(3 * (k + 1))
+        time.sleep(min(wait, 300))
 def api(p):
     return json.load(fetch(urllib.request.Request("https://api.github.com" + p, headers=H)))
 def rom(n):
